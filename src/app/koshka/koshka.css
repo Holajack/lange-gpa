@@ -670,8 +670,10 @@ body:has(.kl[data-theme="dark"]) {
     align-items: center;
     padding-top: 2.5rem;
   }
+  /* the highlighted half of the headline never wraps, so it must fit the
+     text column: Unbounded is a wide face */
   .kl-h1 {
-    font-size: clamp(3rem, 5.2vw, 4.4rem);
+    font-size: clamp(2.3rem, 3.6vw, 3.05rem);
   }
   .kl-taste {
     margin-top: 0;
