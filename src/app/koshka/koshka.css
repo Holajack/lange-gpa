@@ -630,23 +630,20 @@ body:has(.kl[data-theme="dark"]) {
 
 /* ───────── entrance ───────── */
 
+/* A small rise only — never an invisible start. A page opened in a background
+   tab or a throttled in-app browser must still show its words at once. */
 .kl-rise {
-  opacity: 0;
-  transform: translateY(14px);
-  animation: kl-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-  animation-delay: calc(var(--i, 0) * 80ms);
+  animation: kl-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
 }
 @keyframes kl-rise {
-  to {
-    opacity: 1;
-    transform: none;
+  from {
+    transform: translateY(12px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .kl-rise {
-    opacity: 1;
-    transform: none;
     animation: none;
   }
   .kl-card,
