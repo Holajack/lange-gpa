@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/Logo";
+import { AuthHeading } from "@/components/AuthHeading";
 import { SourceSignUp } from "@/components/SourceSignUp";
 
 /**
@@ -14,10 +15,7 @@ export default function SignUpPage() {
       <main className="w-full max-w-md">
         <div className="mb-7 text-center">
           <div className="inline-flex"><Logo size="lg" /></div>
-          <h1 className="headline mt-5 text-3xl">Start growing into a language</h1>
-          <p className="mt-2 text-sm leading-relaxed text-muted">
-            Create your Nurilang account, then choose the language you want to grow — and tell us which one you already speak.
-          </p>
+          <AuthHeading mode="sign-up" />
         </div>
         <SourceSignUp />
       </main>

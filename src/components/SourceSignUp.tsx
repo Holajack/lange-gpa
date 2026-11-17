@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { SignUp } from "@clerk/nextjs";
 import { currentSource, type SignupSource } from "@/lib/source";
+import { AUTH_APPEARANCE } from "./authAppearance";
 
 /**
  * The Clerk sign-up form, plus one thing: the platform whose link brought the
@@ -28,24 +29,7 @@ export function SourceSignUp() {
   return (
     <SignUp
       unsafeMetadata={source ? { source } : undefined}
-      appearance={{
-        variables: {
-          colorPrimary: "#7c5cff",
-          colorBackground: "#171022",
-          colorForeground: "#f4f0ff",
-          colorMutedForeground: "#a89fc4",
-          colorInput: "#241b38",
-          colorInputForeground: "#f4f0ff",
-          borderRadius: "1rem",
-        },
-        elements: {
-          rootBox: "w-full",
-          cardBox: "w-full",
-          card: "w-full",
-          headerTitle: "hidden",
-          headerSubtitle: "hidden",
-        },
-      }}
+      appearance={AUTH_APPEARANCE}
     />
   );
 }

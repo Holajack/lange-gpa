@@ -101,8 +101,11 @@ export default hasClerkKeys
 
 export const config = {
   matcher: [
-    // All routes except Next internals and static assets (Clerk's standard matcher).
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    // All routes except Next internals and static assets (Clerk's standard
+    // matcher), plus the lesson audio: every clip in public/audio is a public
+    // static file, and a single lesson plays dozens of them. Sending each one
+    // through the sign-in check bought nothing and cost an invocation apiece.
+    "/((?!_next|audio/|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|mp3|m4a|ogg|wav)).*)",
     // Always run for API routes.
     "/(api|trpc)(.*)",
     // Clerk's internal handshake endpoints.
