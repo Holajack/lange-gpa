@@ -135,6 +135,40 @@ export const listNurturerCertifications = query({
 });
 
 /**
+ * Admin-only: one page of sign-up counts by the platform whose link brought
+ * each person in (`data.source.src`, stamped by onboarding — see
+ * src/lib/source.ts). Accounts with no tag are counted under "none".
+ *
+ * Paged on purpose: a burst of sign-ups can put more rows in this table than
+ * one query may read, so the caller passes back `cursor` until `done` is true
+ * and adds the pages together. `started` counts accounts that have logged any
+ * listening time, so platforms can be compared on people who began, not only
+ * on people who registered.
+ */
+export const signupsBySourcePage = query({
+  args: { cursor: v.union(v.string(), v.null()) },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    const email = identity?.email ? String(identity.email).toLowerCase() : undefined;
+    if (!email || !OWNER_EMAILS.includes(email)) {
+      throw new Error("Not authorized");
+    }
+    const page = await ctx.db
+      .query("profiles")
+      .paginate({ numItems: 500, cursor: args.cursor });
+    const counts: Record<string, { signups: number; started: number }> = {};
+    for (const row of page.page) {
+      const source = dataOf(row).source as { src?: unknown } | undefined;
+      const key = typeof source?.src === "string" && source.src ? source.src : "none";
+      const entry = (counts[key] ??= { signups: 0, started: 0 });
+      entry.signups += 1;
+      if (row.hoursListened > 0) entry.started += 1;
+    }
+    return { counts, cursor: page.continueCursor, done: page.isDone };
+  },
+});
+
+/**
  * Authenticated, privacy-preserving roster of exchange-enabled people for the
  * /world map. Returns CITY-LEVEL info only — never an exact location, email,
  * or Clerk id (each row carries an opaque `id` plus a server-computed `me` flag).

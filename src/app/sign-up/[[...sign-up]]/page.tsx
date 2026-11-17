@@ -1,8 +1,12 @@
-import { SignUp } from "@clerk/nextjs";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/Logo";
+import { SourceSignUp } from "@/components/SourceSignUp";
 
-/** Dark-theme Clerk sign-up. Keyless deploys bounce home untouched. */
+/**
+ * Dark-theme Clerk sign-up (the form itself lives in SourceSignUp, which also
+ * records which platform's link brought the visitor). Keyless deploys bounce
+ * home untouched.
+ */
 export default function SignUpPage() {
   if (!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) redirect("/");
   return (
@@ -15,26 +19,7 @@ export default function SignUpPage() {
             Create your Nurilang account, then choose the language you want to grow — and tell us which one you already speak.
           </p>
         </div>
-        <SignUp
-          appearance={{
-            variables: {
-              colorPrimary: "#7c5cff",
-              colorBackground: "#171022",
-              colorForeground: "#f4f0ff",
-              colorMutedForeground: "#a89fc4",
-              colorInput: "#241b38",
-              colorInputForeground: "#f4f0ff",
-              borderRadius: "1rem",
-            },
-            elements: {
-              rootBox: "w-full",
-              cardBox: "w-full",
-              card: "w-full",
-              headerTitle: "hidden",
-              headerSubtitle: "hidden",
-            },
-          }}
-        />
+        <SourceSignUp />
       </main>
     </div>
   );

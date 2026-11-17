@@ -577,6 +577,18 @@ export default function PrivacyPolicyPage() {
               to look up what an individual account did.
             </P>
           </Clause>
+
+          <Clause n="5.14" title="The platform you arrived from">
+            <P>
+              Some links to the Service that we post ourselves name the platform they were posted on,
+              for example <Strong>?src=tiktok</Strong>. If you arrive through one of those links, we
+              keep that one word (TikTok, YouTube, Instagram, or Telegram) and the time of your visit
+              in your browser&rsquo;s local storage, and if you create an account we save it with the
+              account. We use it only to see which of our own posts bring people to the Service. It
+              is deleted with your account, and it is removed from the browser when you delete your
+              account there or clear the site&rsquo;s data.
+            </P>
+          </Clause>
         </Section>
 
         {/* ------------------------------------------------------------------ 6 */}
