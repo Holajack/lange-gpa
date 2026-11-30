@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { getCardImage } from "@/lib/cards";
 import { drawnCard, hasDrawnCard } from "@/components/DrawnCard";
+import { Card3D } from "@/components/cards3d/Card3D";
+import { CARDS_3D_ON, hasCard3D } from "@/components/cards3d/ids";
 
 /**
  * CardFace — the text-free face of a picture card.
@@ -68,6 +70,22 @@ export function CardFace({
       >
         {drawnCard(itemId)}
       </span>
+    );
+  }
+
+  // Code-drawn 3D cards (src/components/cards3d) come next, once switched on;
+  // the emoji stands in while the stage loads and wherever WebGL is missing.
+  if (CARDS_3D_ON && hasCard3D(itemId)) {
+    return (
+      <Card3D
+        id={itemId}
+        className={imgClassName || "h-[1.5em] w-[1.5em] align-middle"}
+        fallback={
+          <span aria-hidden className={className}>
+            {emoji}
+          </span>
+        }
+      />
     );
   }
 

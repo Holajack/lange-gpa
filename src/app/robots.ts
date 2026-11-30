@@ -4,6 +4,7 @@ const privateRoutes = [
   "/__clerk",
   "/admin",
   "/api",
+  "/cards-lab",
   "/courses",
   "/dashboard",
   "/events",
