@@ -58,7 +58,8 @@ export async function wipeDevice(): Promise<void> {
       if (key) keys.push(key);
     }
     for (const key of keys) {
-      if (key === "nuri.geocode.v1") {
+      // not keyed by owner: the city cache, and the Phase 3 re-listening log (recording ids + time spent)
+      if (key === "nuri.geocode.v1" || key === "lange.studio.p3-loop.v1") {
         localStorage.removeItem(key);
         continue;
       }

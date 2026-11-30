@@ -27,10 +27,12 @@ type Row = {
   audio: string;
   text2?: string;
   audio2?: string;
+  /** stress can change this line's meaning — worth hearing first */
+  watch?: boolean;
 };
 type Mark = { s?: "ok" | "fix"; note?: string };
 type Marks = Record<string, Mark>;
-type Filter = "all" | "todo" | "fix";
+type Filter = "all" | "todo" | "fix" | "watch";
 type Ui = "en" | "ru";
 
 const COPY = {
@@ -44,6 +46,8 @@ const COPY = {
     all: "All",
     todo: "Not checked",
     flagged: "Flagged",
+    watch: "Listen first",
+    watchHint: "Stress can change the meaning here.",
     ok: "Fine",
     fix: "Flag",
     note: "What should it be? What sounds wrong?",
@@ -69,6 +73,8 @@ const COPY = {
     all: "Все",
     todo: "Не проверено",
     flagged: "К исправлению",
+    watch: "Сначала послушать",
+    watchHint: "Здесь ударение может менять смысл.",
     ok: "Хорошо",
     fix: "Исправить",
     note: "Как должно быть? Что звучит не так?",
@@ -141,6 +147,7 @@ const ReviewRow = memo(function ReviewRow({
             {row.text}
           </p>
           {row.en && <p className="mt-0.5 text-sm text-muted [overflow-wrap:anywhere]">{row.en}</p>}
+          {row.watch && <p className="mt-1 text-xs font-semibold text-amber">{c.watchHint}</p>}
           {row.text2 && (
             <button
               type="button"
@@ -280,10 +287,11 @@ export default function ReviewPage() {
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (rows ?? []).filter((r) => {
-      // a search looks across every section; otherwise stay in the open one
+      // a search, and the listen-first list, look across every section; otherwise stay in the open one
       if (q) {
         if (!`${r.text} ${r.en} ${r.text2 ?? ""}`.toLowerCase().includes(q)) return false;
-      } else if (r.section !== section) return false;
+      } else if (filter === "watch") return Boolean(r.watch);
+      else if (r.section !== section) return false;
       const s = marks[r.id]?.s;
       if (filter === "todo") return !s;
       if (filter === "fix") return s === "fix";
@@ -403,12 +411,13 @@ export default function ReviewPage() {
                   <button
                     key={s}
                     type="button"
-                    aria-pressed={!query && section === s}
+                    aria-pressed={!query && filter !== "watch" && section === s}
                     onClick={() => {
                       setSection(s);
                       setQuery("");
+                      if (filter === "watch") setFilter("all");
                     }}
-                    className={chip(!query && section === s)}
+                    className={chip(!query && filter !== "watch" && section === s)}
                   >
                     {sectionName(c, s)}
                     <span className="text-xs font-medium tabular-nums opacity-70">
@@ -435,6 +444,7 @@ export default function ReviewPage() {
                   ["all", c.all],
                   ["todo", c.todo],
                   ["fix", c.flagged],
+                  ["watch", c.watch],
                 ] as [Filter, string][]
               ).map(([key, label]) => (
                 <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={chip(filter === key)}>

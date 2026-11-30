@@ -145,6 +145,8 @@ export const listNurturerCertifications = query({
  * listening time, so platforms can be compared on people who began, not only
  * on people who registered.
  */
+const KNOWN_SOURCES = new Set(["tiktok", "youtube", "instagram", "telegram"]);
+
 export const signupsBySourcePage = query({
   args: { cursor: v.union(v.string(), v.null()) },
   handler: async (ctx, args) => {
@@ -159,7 +161,9 @@ export const signupsBySourcePage = query({
     const counts: Record<string, { signups: number; started: number }> = {};
     for (const row of page.page) {
       const source = dataOf(row).source as { src?: unknown } | undefined;
-      const key = typeof source?.src === "string" && source.src ? source.src : "none";
+      // the tag comes from the client: count known sources, lump anything else together
+      const raw = typeof source?.src === "string" ? source.src : "";
+      const key = !raw ? "none" : KNOWN_SOURCES.has(raw) ? raw : "other";
       const entry = (counts[key] ??= { signups: 0, started: 0 });
       entry.signups += 1;
       if (row.hoursListened > 0) entry.started += 1;

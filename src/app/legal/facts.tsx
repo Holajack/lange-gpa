@@ -17,7 +17,7 @@ export const OPERATOR_NAME = "Jacken Holland";
 /** One monitored inbox for every kind of enquiry, for now. */
 export const CONTACT_EMAIL = "marketmindsj@gmail.com";
 
-export const EFFECTIVE_DATE = "16 November 2026";
+export const EFFECTIVE_DATE = "30 November 2026";
 export const VERSION = "1.0";
 
 export const GOVERNING_LAW = "the State of Florida, United States";

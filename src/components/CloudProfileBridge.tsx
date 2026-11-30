@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { isDeletingAccount } from "@/lib/accountDeletion";
 import { useUser } from "@clerk/nextjs";
 import { useConvex } from "convex/react";
 import { blankProfile, useApp } from "@/lib/store";
@@ -150,6 +151,7 @@ function Bridge() {
   // ---- PUSH the full profile up whenever it changes (after the load settles) ----
   useEffect(() => {
     if (!isSignedIn || !user || !profile) return;
+    if (isDeletingAccount()) return; // never write a profile back while it is being deleted
     if (loadedFor.current !== user.id) return; // wait until the initial load settled
     const raw = JSON.stringify(profile);
     if (raw === lastPushed.current) return;
@@ -180,7 +182,7 @@ function Bridge() {
 
   // keep the profile photo synced with the Clerk account image
   useEffect(() => {
-    if (!isSignedIn || !user || !profile) return;
+    if (!isSignedIn || !user || !profile || isDeletingAccount()) return;
     const img = user.imageUrl;
     if (img && profile.photoUrl !== img) updateProfile({ photoUrl: img });
   }, [isSignedIn, user, profile, updateProfile]);

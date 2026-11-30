@@ -22,6 +22,7 @@ import { useApp } from "@/lib/store";
 import { CONVEX_ON } from "@/lib/convexClient";
 import { deleteClerkAccount } from "@/lib/accountActions";
 import { wipeDevice } from "@/lib/wipeDevice";
+import { setDeletingAccount } from "@/lib/accountDeletion";
 import { Card } from "@/components/ui";
 
 type Deleter = () => Promise<void>;
@@ -38,6 +39,9 @@ function useDeleterLive(): Deleter {
       done = result.done;
     }
     if (!done) throw new Error("Account data could not be fully removed");
+    // one confirming pass: catches anything written while the passes above were running
+    const confirm = (await convex.mutation("account:deleteMyAccount" as never, {} as never)) as { done: boolean };
+    if (!confirm.done) throw new Error("Account data could not be fully removed");
     const { ok } = await deleteClerkAccount();
     if (!ok) throw new Error("Sign-in could not be removed");
     await wipeDevice();
@@ -74,12 +78,14 @@ export function DeleteAccountCard() {
   const run = async () => {
     setBusy(true);
     setFailed(false);
+    setDeletingAccount(true); // the cloud sync must not write the profile back from here on
     try {
       await remove();
       resetAll();
       // a full load, so nothing of the old account survives in memory
       window.location.replace("/");
     } catch {
+      setDeletingAccount(false);
       setBusy(false);
       setFailed(true);
     }
