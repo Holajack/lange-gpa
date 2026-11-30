@@ -180,6 +180,11 @@ export interface Profile {
   dailyMinutes?: number;
   /** open to language exchange — you nurture yours, they nurture theirs */
   exchange?: boolean;
+  /**
+   * The platform whose link brought this person in (see src/lib/source.ts),
+   * stamped once when onboarding finishes. Never shown to other people.
+   */
+  source?: { src: string; landing: string; at: string };
   /* ---- Tandem-style profile (shown when someone taps you on /world) ---- */
   /** profile photo (synced from the Clerk account image) */
   photoUrl?: string;

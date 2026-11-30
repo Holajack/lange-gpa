@@ -46,6 +46,7 @@ import { placementAvailable, placementSeed } from "@/lib/placement";
 import { legacyGateStamps } from "@/lib/gates";
 import { POPULATED_MEETINGS } from "@/lib/sessionFlow";
 import { speak } from "@/lib/tts";
+import { currentSource } from "@/lib/source";
 import type { LangCode, Language, PhaseId, Profile, Role } from "@/lib/types";
 import { MOTIVATIONS, PACES } from "@/lib/onboardingOptions";
 
@@ -553,12 +554,22 @@ function OnboardingFlow() {
     const codes = (typeof navigator !== "undefined" ? navigator.languages ?? [navigator.language] : []) as string[];
     const known = new Set(LANGUAGES.map((l) => l.code));
     const hits = codes.map((c) => c.slice(0, 2).toLowerCase() as LangCode).filter((c) => known.has(c));
+    // ?ui= (a landing page written in that language) outranks the browser:
+    // someone who just read a Russian page speaks Russian, whatever language
+    // their phone happens to be set to.
+    const asked = (params.get("ui") ?? "").slice(0, 2).toLowerCase() as LangCode;
+    if (known.has(asked)) {
+      detectedCodes.current = [asked, ...hits.filter((c) => c !== asked)];
+      setLangDetected(true);
+      setUiPick(asked);
+      return;
+    }
     detectedCodes.current = hits;
     if (hits.length > 0) setLangDetected(true);
     // keep the long-standing rule: replace the "en" default only on a non-English hit
     const hit = hits.find((c) => c !== "en");
     if (hit) setUiPick(hit);
-  }, []);
+  }, [params]);
 
   const [nurtureLangs, setNurtureLangs] = useState<LangCode[]>([]);
   const [name, setName] = useState("");
@@ -799,6 +810,11 @@ function OnboardingFlow() {
       interests,
       dailyMinutes: dailyMinutes ?? undefined,
       exchange: COMMUNITY_EXCHANGE_ON ? exchange : false,
+      // which platform's link brought a NEW person in (src/lib/source.ts) —
+      // stamped once; later edits and added languages keep the first answer
+      source:
+        seeded.source ??
+        (profile ? undefined : currentSource(`?${params.toString()}`, "onboarding") ?? undefined),
     };
     saveProfile(out);
     router.replace("/dashboard");

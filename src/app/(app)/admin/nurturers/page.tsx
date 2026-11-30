@@ -9,19 +9,17 @@
  * after-the-fact spot-check: who passed, with what score, what they missed,
  * so the site owner can catch anything the quiz alone wouldn't.
  *
- * Gated client-side by OWNER_EMAILS below AND server-side by the same
- * allowlist in convex/profiles.ts (listNurturerCertifications) — the
- * server check is the one that actually matters, this one just avoids
- * flashing the table before the query 401s.
+ * Gated server-side by the owner allowlist in convex/profiles.ts
+ * (listNurturerCertifications, NURILANG_ADMIN_EMAILS). This page holds no
+ * allowlist of its own — nothing about who the owner is ships to the browser;
+ * it simply asks, and shows "Not authorized" when the server says no.
  */
 
-import { useUser } from "@clerk/nextjs";
 import { useConvex } from "convex/react";
 import { CONVEX_ON } from "@/lib/convexClient";
-import { usePolledQuery } from "@/lib/convexPoll";
+import { useCallback, useEffect, useState } from "react";
 import { Card, Pill, Tag } from "@/components/ui";
 
-const OWNER_EMAILS = ["jacken.holland@gmail.com"];
 
 type CertRow = {
   id: string;
@@ -43,36 +41,52 @@ const STATUS_STYLE: Record<string, string> = {
   not_started: "bg-white/8 text-muted",
 };
 
-function useCertifications(enabled: boolean) {
+type Roster = { status: "loading" | "ok" | "denied"; rows: CertRow[] };
+
+/** Ask the server once (and again on refresh); it alone decides who may see this. */
+function useCertifications(): Roster & { refresh: () => void } {
   const convex = useConvex();
-  return usePolledQuery<CertRow[]>(
-    async () => {
-      if (!enabled) return EMPTY;
-      return (await convex.query("profiles:listNurturerCertifications" as never, {} as never)) as CertRow[];
-    },
-    EMPTY,
-    { deps: [enabled] }
+  const [roster, setRoster] = useState<Roster>({ status: "loading", rows: EMPTY });
+  const [tick, setTick] = useState(0);
+  const refresh = useCallback(() => setTick((n) => n + 1), []);
+  useEffect(() => {
+    let cancelled = false;
+    convex
+      .query("profiles:listNurturerCertifications" as never, {} as never)
+      .then((rows) => {
+        if (!cancelled) setRoster({ status: "ok", rows: rows as CertRow[] });
+      })
+      .catch(() => {
+        if (!cancelled) setRoster({ status: "denied", rows: EMPTY });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [convex, tick]);
+  return { ...roster, refresh };
+}
+
+function NotAuthorized() {
+  return (
+    <div className="mx-auto max-w-lg py-16 text-center">
+      <Card className="p-8">
+        <h1 className="headline text-2xl">Not authorized</h1>
+        <p className="mt-2 text-sm text-muted">This page is restricted to the site owner.</p>
+      </Card>
+    </div>
   );
 }
 
+/** Keyless demo builds have no accounts and no backend: nothing to review. */
 export default function AdminNurturersPage() {
-  const { isLoaded, user } = useUser();
-  const email = user?.primaryEmailAddress?.emailAddress;
-  const authorized = Boolean(email && OWNER_EMAILS.includes(email));
-  const { data: rows, refresh } = useCertifications(CONVEX_ON && authorized);
+  return CONVEX_ON ? <Review /> : <NotAuthorized />;
+}
 
-  if (!isLoaded) return null;
+function Review() {
+  const { status, rows, refresh } = useCertifications();
 
-  if (!authorized) {
-    return (
-      <div className="mx-auto max-w-lg py-16 text-center">
-        <Card className="p-8">
-          <h1 className="headline text-2xl">Not authorized</h1>
-          <p className="mt-2 text-sm text-muted">This page is restricted to the site owner.</p>
-        </Card>
-      </div>
-    );
-  }
+  if (status === "loading") return null;
+  if (status === "denied") return <NotAuthorized />;
 
   const passed = rows.filter((r) => r.certStatus === "passed").length;
   const failed = rows.filter((r) => r.certStatus === "failed").length;

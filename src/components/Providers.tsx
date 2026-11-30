@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { ClerkProvider, useAuth } from "@clerk/nextjs";
 import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
+import { useAuthLang } from "@/lib/authLang";
 
 /**
  * Auth + backend providers, keyless-safe.
@@ -30,8 +32,50 @@ if (process.env.NODE_ENV === "production" && !demoMode && (!clerkKey || !convexU
 const convexClient =
   clerkKey && convexUrl ? new ConvexReactClient(convexUrl) : null;
 
-export function Providers({ children }: { children: React.ReactNode }) {
-  if (!clerkKey) return <>{children}</>;
+type ClerkStrings = Awaited<typeof import("@clerk/localizations/ru-RU")>["ruRU"];
+
+/**
+ * Clerk's own words (the sign-up and sign-in forms, the account panel) in the
+ * visitor's language — see src/lib/authLang.ts for how that is decided. Each
+ * language's strings are fetched only when it is the one needed, so English
+ * visitors download none. English is Clerk's built-in default.
+ */
+function useClerkStrings(): ClerkStrings | undefined {
+  const lang = useAuthLang();
+  const [strings, setStrings] = useState<ClerkStrings | undefined>(undefined);
+  useEffect(() => {
+    if (lang !== "ru") {
+      setStrings(undefined);
+      return;
+    }
+    let cancelled = false;
+    import("@clerk/localizations/ru-RU")
+      .then((m) => {
+        if (cancelled) return;
+        // The package leaves a few sign-up strings in English; these are the
+        // ones a new person meets on Nuri's form (email + password).
+        setStrings({
+          ...m.ruRU,
+          formFieldInputPlaceholder__signUpPassword: "Придумайте пароль",
+          formFieldInput__emailAddress_format: "Например: name@example.com",
+          unstable__errors: {
+            ...m.ruRU.unstable__errors,
+            form_password_length_too_short: "Пароль слишком короткий. Нужно не меньше 8 символов.",
+          },
+        });
+      })
+      .catch(() => {
+        // offline or blocked: the form stays in English rather than failing
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [lang]);
+  return strings;
+}
+
+function AccountProviders({ clerkKey, children }: { clerkKey: string; children: React.ReactNode }) {
+  const localization = useClerkStrings();
 
   const accountTree = convexClient ? (
     <ConvexProviderWithClerk client={convexClient} useAuth={useAuth}>
@@ -44,6 +88,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ClerkProvider
       publishableKey={clerkKey}
+      localization={localization}
       signInUrl="/sign-in"
       signUpUrl="/sign-up"
       afterSignOutUrl="/"
@@ -53,4 +98,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
       {accountTree}
     </ClerkProvider>
   );
+}
+
+export function Providers({ children }: { children: React.ReactNode }) {
+  if (!clerkKey) return <>{children}</>;
+  return <AccountProviders clerkKey={clerkKey}>{children}</AccountProviders>;
 }
