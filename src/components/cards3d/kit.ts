@@ -12,6 +12,7 @@
 
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /** The palette: Nuri's own colours first, then the naturals objects need. */
 export const C = {
@@ -105,6 +106,128 @@ export function slab(outline: [number, number][], depth: number, color: string, 
     bevelSegments: 4,
   });
   return mesh(geo, color, o);
+}
+
+/* --------------------- organic shapes: profiles, sweeps, paint --------------------- */
+/* Primitives make furniture. Fruit, loaves and limbs need a drawn outline, a
+   thickness that changes along the way, and colour that shifts across the
+   surface — these four tools are for that. */
+
+/** A smooth outline through a few [radius, height] points, spun around the upright axis. */
+export function turned(outline: [number, number][], color: string, o?: MatOpts) {
+  const curve = new THREE.SplineCurve(outline.map(([x, y]) => new THREE.Vector2(x, y)));
+  const profile = curve.getPoints(56).map((pt) => new THREE.Vector2(Math.max(0, pt.x), pt.y));
+  return mesh(new THREE.LatheGeometry(profile, 72), color, o);
+}
+
+/**
+ * Sweep a round cross-section along a path. `radiusAt(u)` (u from 0 to 1 along
+ * the path) lets it swell and taper; `lobes` gives it soft edges, like a banana.
+ */
+export function sweep(
+  path: P3[],
+  radiusAt: (u: number) => number,
+  color: string,
+  o: MatOpts & { lobes?: number; lobeDepth?: number } = {}
+) {
+  const curve = new THREE.CatmullRomCurve3(path.map((pt) => new THREE.Vector3(...pt)));
+  const rings = 72;
+  const sides = 28;
+  const frames = curve.computeFrenetFrames(rings, false);
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const at = new THREE.Vector3();
+  for (let i = 0; i <= rings; i++) {
+    const u = i / rings;
+    curve.getPointAt(u, at);
+    const r = Math.max(0.0005, radiusAt(u));
+    for (let j = 0; j < sides; j++) {
+      const a = (j / sides) * Math.PI * 2;
+      const k = r * (1 + (o.lobeDepth ?? 0) * Math.cos((o.lobes ?? 0) * a));
+      const n = frames.normals[i];
+      const b = frames.binormals[i];
+      pos.push(
+        at.x + (n.x * Math.cos(a) + b.x * Math.sin(a)) * k,
+        at.y + (n.y * Math.cos(a) + b.y * Math.sin(a)) * k,
+        at.z + (n.z * Math.cos(a) + b.z * Math.sin(a)) * k
+      );
+    }
+  }
+  for (let i = 0; i < rings; i++) {
+    for (let j = 0; j < sides; j++) {
+      const a = i * sides + j;
+      const d = i * sides + ((j + 1) % sides);
+      const b = a + sides;
+      const c = d + sides;
+      idx.push(a, d, b, b, d, c);
+    }
+  }
+  // close both ends with a point
+  const startAt = pos.length / 3;
+  curve.getPointAt(0, at);
+  pos.push(at.x, at.y, at.z);
+  curve.getPointAt(1, at);
+  pos.push(at.x, at.y, at.z);
+  for (let j = 0; j < sides; j++) {
+    idx.push(startAt, (j + 1) % sides, j);
+    idx.push(startAt + 1, rings * sides + j, rings * sides + ((j + 1) % sides));
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return mesh(geo, color, o);
+}
+
+/** Reshape a part point by point (in its own space), keeping its shading smooth. */
+export function mould(part: THREE.Mesh, move: (pt: THREE.Vector3) => void): THREE.Mesh {
+  let geo = part.geometry;
+  geo.deleteAttribute("uv");
+  geo.deleteAttribute("normal");
+  geo = mergeVertices(geo, 1e-4);
+  const at = geo.attributes.position;
+  const pt = new THREE.Vector3();
+  for (let i = 0; i < at.count; i++) {
+    pt.fromBufferAttribute(at, i);
+    move(pt);
+    at.setXYZ(i, pt.x, pt.y, pt.z);
+  }
+  geo.computeVertexNormals();
+  part.geometry = geo;
+  return part;
+}
+
+/** Colour a part across its surface: `shade` is asked for every point's colour. */
+export function paint(part: THREE.Mesh, shade: (pt: THREE.Vector3) => THREE.Color, rough = 0.45): THREE.Mesh {
+  const at = part.geometry.attributes.position;
+  const colors = new Float32Array(at.count * 3);
+  const pt = new THREE.Vector3();
+  for (let i = 0; i < at.count; i++) {
+    pt.fromBufferAttribute(at, i);
+    const c = shade(pt);
+    colors.set([c.r, c.g, c.b], i * 3);
+  }
+  part.geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  part.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: 0 });
+  return part;
+}
+
+/** Mix two palette colours; t = 0 gives the first, 1 the second. */
+export const blend = (a: string, b: string, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), Math.min(1, Math.max(0, t)));
+/** 0 below `from`, 1 above `to`, eased between. */
+export const ease = (x: number, from: number, to: number) => THREE.MathUtils.smoothstep(x, from, to);
+
+/** A leaf lying in the flat, stalk at the origin, tip along +x, folded along its rib. */
+export function leaf(length: number, width: number, color: string) {
+  const outline = new THREE.Shape();
+  outline.moveTo(0, 0);
+  outline.bezierCurveTo(length * 0.25, width, length * 0.72, width * 0.8, length, 0);
+  outline.bezierCurveTo(length * 0.72, -width * 0.8, length * 0.25, -width, 0, 0);
+  const part = mesh(new THREE.ShapeGeometry(outline, 18), color, { rough: 0.6, side: THREE.DoubleSide });
+  mould(part, (pt) => {
+    pt.z = Math.abs(pt.y) * 0.55 - (pt.x / length) ** 2 * length * 0.22;
+  });
+  return part;
 }
 
 /** Place (and optionally turn and size) a part; returns it, so calls nest. */

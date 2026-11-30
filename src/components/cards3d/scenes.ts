@@ -11,7 +11,7 @@
 
 import * as THREE from "three";
 import type { Card3DId } from "./ids";
-import { C, SKIN, ball, box, cone, cyl, fourLegs, group, head, lathe, mat, person, pill, put, ring, slab, tube } from "./kit";
+import { C, SKIN, ball, blend, box, cone, cyl, ease, fourLegs, group, head, lathe, leaf, mat, mould, paint, person, pill, put, ring, slab, sweep, tube, turned } from "./kit";
 
 export type Built = {
   root: THREE.Object3D;
@@ -35,25 +35,63 @@ const swing = (t: number, period: number, phase = 0) => Math.sin((t / period + p
 /* --------------------------------- food ---------------------------------- */
 
 function apple(): Built {
-  const body = put(ball(0.62, C.red, { rough: 0.38 }), 0, 0.57, 0, 0, 0, 0, [1, 0.92, 1]);
-  const dimple = put(ball(0.2, "#b92a22", { rough: 0.5 }), 0, 1.08, 0, 0, 0, 0, [1, 0.32, 1]);
-  const stem = put(cyl(0.028, 0.036, 0.3, C.woodDark), 0.03, 1.22, 0, 0, 0, -0.18);
-  const leaf = put(ball(0.2, C.leaf, { rough: 0.6 }), 0.2, 1.26, 0.02, 0.2, 0.3, 0.5, [1, 0.16, 0.5]);
-  return { root: group(body, dimple, stem, leaf) };
+  // an apple's outline: a dimple underneath, broad shoulders, a hollow for the stalk
+  const body = turned(
+    [[0, 0.13], [0.1, 0.06], [0.3, 0], [0.5, 0.1], [0.63, 0.32], [0.67, 0.57], [0.61, 0.83], [0.47, 0.99], [0.3, 1.07], [0.15, 1.06], [0.05, 1.0], [0, 0.95]],
+    C.red
+  );
+  mould(body, (pt) => {
+    // five soft bumps under the apple, fading upward, and it is never perfectly round
+    const around = Math.atan2(pt.z, pt.x);
+    const low = 1 - ease(pt.y, 0.05, 0.6);
+    const k = 1 + 0.035 * Math.cos(5 * around) * low;
+    pt.x *= k * 1.02;
+    pt.z *= k * 0.97;
+  });
+  paint(
+    body,
+    (pt) => {
+      const r = Math.hypot(pt.x, pt.z);
+      const around = Math.atan2(pt.z, pt.x);
+      // yellow-green in the stalk hollow and in one sun-shy patch on the side
+      const hollow = (1 - ease(r, 0.05, 0.34)) * ease(pt.y, 0.85, 1.0);
+      const patch = ease(Math.cos(around - 2.2), 0.35, 1) * (1 - Math.abs(pt.y - 0.5) / 0.55) * 0.75;
+      const streak = 0.06 * Math.sin(around * 23 + pt.y * 3);
+      return blend("#d8261c", "#e9d15a", Math.max(hollow, patch) + streak);
+    },
+    0.26
+  );
+  const stalk = sweep([[0, 0.94, 0], [0.01, 1.08, 0.01], [0.07, 1.22, 0.02], [0.13, 1.3, 0.02]], (u) => 0.026 + 0.016 * u, C.woodDark, { rough: 0.8 });
+  const blade = put(leaf(0.46, 0.15, C.leaf), 0.03, 1.1, 0.02, -0.5, -0.35, 0.42);
+  return { root: group(body, stalk, blade) };
 }
 
 function banana(): Built {
-  const arc: [number, number, number][] = [];
-  for (let i = 0; i <= 8; i++) {
-    const a = -1.05 + (i / 8) * 2.1;
-    arc.push([Math.sin(a) * 0.95, 0.2 + (1 - Math.cos(a)) * 0.34, (1 - Math.cos(a)) * -0.5]);
+  // lying on its side: the path curves, the thickness swells in the middle and
+  // tapers to a stalk at one end and a blunt tip at the other
+  const path: [number, number, number][] = [];
+  for (let i = 0; i <= 10; i++) {
+    const a = -1.12 + (i / 10) * 2.24;
+    path.push([Math.sin(a) * 1.0, 0.2 + (1 - Math.cos(a)) * 0.2, (1 - Math.cos(a)) * -0.62]);
   }
-  const body = tube(arc, 0.17, C.lemon, { rough: 0.55 });
-  const [first, last] = [arc[0], arc[arc.length - 1]];
-  const stalk = put(pill(0.07, 0.3, C.leafDark), first[0] - 0.1, first[1] + 0.06, first[2] - 0.05, 0, 0.5, 1.15);
-  const tip = put(ball(0.075, C.woodDark), last[0] + 0.12, last[1] + 0.06, last[2] - 0.06);
-  const ends = [put(ball(0.17, C.lemon, { rough: 0.55 }), ...first), put(ball(0.17, C.lemon, { rough: 0.55 }), ...last)];
-  return { root: group(body, ...ends, stalk, tip) };
+  const girth = (u: number) => 0.06 + 0.135 * ease(u, 0.02, 0.2) * (1 - 0.72 * ease(u, 0.84, 1));
+  const body = sweep(path, girth, C.lemon, { lobes: 5, lobeDepth: 0.055 });
+  const span = path[path.length - 1][0] - path[0][0];
+  paint(
+    body,
+    (pt) => {
+      const u = (pt.x - path[0][0]) / span;
+      const green = 1 - ease(u, 0.02, 0.2);
+      const tip = ease(u, 0.955, 0.99);
+      const base = blend("#ffd93b", "#9cc13b", green * 0.75);
+      return base.lerp(new THREE.Color("#5a3b1c"), tip);
+    },
+    0.5
+  );
+  const [x0, y0, z0] = path[0];
+  const stalk = sweep([[x0 + 0.02, y0, z0], [x0 - 0.12, y0 + 0.05, z0 - 0.06], [x0 - 0.24, y0 + 0.12, z0 - 0.11]], (u) => 0.062 - 0.012 * u, "#8a9a3a", { rough: 0.8 });
+  const cut = put(ball(0.052, C.woodDark, { rough: 0.9 }), x0 - 0.25, y0 + 0.125, z0 - 0.115, 0, 0, 0, [1, 1, 0.7]);
+  return { root: group(body, stalk, cut) };
 }
 
 function egg(): Built {
@@ -91,22 +129,45 @@ function milk(): Built {
 }
 
 function bread(): Built {
-  const loaf = put(pill(0.4, 1.55, C.crust, { rough: 0.85 }), 0, 0.36, 0, 0, 0, Math.PI / 2, [0.88, 1, 1.05]);
-  const cuts = group();
-  for (const x of [-0.42, -0.08, 0.26]) cuts.add(put(pill(0.05, 0.4, C.crumb, { rough: 0.9 }), x, 0.715, 0, Math.PI / 2, 0.55, 0, [1, 1, 0.45]));
-  const slice = put(ball(0.36, C.crumb, { rough: 0.95 }), 0.76, 0.36, 0, 0, 0, 0, [0.12, 0.86, 1.02]);
-  return { root: group(loaf, cuts, slice) };
+  // the outline everyone knows as bread: a square loaf with a risen, overhanging top
+  const slice: [number, number][] = [
+    [-0.44, 0], [0.44, 0], [0.44, 0.5], [0.53, 0.62], [0.52, 0.78], [0.4, 0.91], [0.2, 0.97],
+    [0, 0.99], [-0.2, 0.97], [-0.4, 0.91], [-0.52, 0.78], [-0.53, 0.62], [-0.44, 0.5],
+  ];
+  const smaller = slice.map(([x, y]) => [x * 0.9, 0.05 + y * 0.9] as [number, number]);
+  const loaf = put(slab(slice, 1.25, C.crust, 0.05, { rough: 0.9 }), 0, 0.05, -0.8);
+  const face = put(slab(smaller, 0.02, C.crumb, 0, { rough: 1 }), 0, 0.05, 0.495);
+  // one slice cut and leaning against the loaf
+  const cutCrust = slab(slice, 0.13, C.crust, 0.03, { rough: 0.9 });
+  const cutCrumb = put(slab(smaller, 0.02, C.crumb, 0, { rough: 1 }), 0, 0, 0.15);
+  const leaning = put(group(cutCrust, cutCrumb), 0.02, 0.04, 0.62, -0.42, 0, 0);
+  // turned so the long side shows as well as the cut face
+  return { root: put(group(loaf, face, leaning), 0, 0, 0, 0, 0.95, 0) };
 }
 
 function tomato(): Built {
-  const body = put(ball(0.62, C.red, { rough: 0.3 }), 0, 0.52, 0, 0, 0, 0, [1, 0.84, 1]);
-  const top = group();
+  const body = ball(0.64, C.red);
+  mould(body, (pt) => {
+    const around = Math.atan2(pt.z, pt.x);
+    const up = pt.y / 0.64;
+    // gentle ribs that are strongest at the shoulders, a squashed height, a hollow on top
+    const k = 1 + 0.05 * Math.cos(5 * around + 0.4) * ease(up, -0.3, 0.9);
+    pt.x *= k;
+    pt.z *= k;
+    pt.y *= 0.8;
+    const r = Math.hypot(pt.x, pt.z);
+    if (up > 0) pt.y -= 0.15 * (1 - ease(r, 0, 0.3));
+    pt.y += 0.52;
+  });
+  paint(body, (pt) => blend("#e02b20", "#ff7a2e", (1 - ease(pt.y, 0.0, 0.5)) * 0.4), 0.22);
+  const crown = group();
   for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * TAU;
-    top.add(put(cone(0.07, 0.34, C.leafDark), Math.cos(a) * 0.15, 1.0, Math.sin(a) * 0.15, Math.sin(a) * 1.25, 0, -Math.cos(a) * 1.25));
+    const sepal = put(leaf(0.4, 0.085, C.leafDark), 0, 0, 0, 0, 0, -0.42);
+    crown.add(put(group(sepal), 0, 0, 0, 0, (i / 5) * TAU + 0.3, 0));
   }
-  top.add(put(cyl(0.03, 0.04, 0.16, C.leafDark), 0, 1.1, 0));
-  return { root: group(body, top) };
+  put(crown, 0, 0.93, 0);
+  const stalk = sweep([[0, 0.9, 0], [0.01, 1.02, 0], [0.05, 1.12, 0.02]], (u) => 0.04 - 0.008 * u, C.leafDark, { rough: 0.8 });
+  return { root: group(body, crown, stalk) };
 }
 
 function fish(): Built {
