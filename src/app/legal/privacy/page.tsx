@@ -509,7 +509,10 @@ export default function PrivacyPolicyPage() {
               sexual content, spam, impersonation, dangerous behaviour, privacy, minor safety, or
               other), any free-text description you provide of up to 500 characters, the surface the
               report was made from, the report status, and the times it was created and last updated.
-              Reports are visible only to authorised moderators on a fail-closed allowlist. They are
+              When a report is filed we also save, with the report, a copy of the conversation between
+              the reporter and the person reported as it then stands — up to the 200 most recent
+              messages, including voice notes — and the display names of both. Reports and these
+              copies are visible only to authorised moderators on a fail-closed allowlist. They are
               never shown to the person reported and never appear in discovery.
             </P>
           </Clause>
@@ -983,12 +986,12 @@ export default function PrivacyPolicyPage() {
               [
                 "Text messages",
                 "Until either participant deletes their account",
-                "Deleted for both participants when either account is deleted",
+                "Deleted for both participants when either account is deleted, except a copy saved with a safety report (clause 12.3)",
               ],
               [
                 "Voice-note audio files",
                 "Until either participant deletes their account",
-                "The stored audio file is deleted with its message",
+                "The stored audio file is deleted with its message, unless a safety report holds a copy (clause 12.3)",
               ],
               [
                 "Call signalling records and network candidates",
@@ -1008,7 +1011,7 @@ export default function PrivacyPolicyPage() {
               [
                 "Safety reports and moderation records",
                 "24 months after the report is closed",
-                "A report you made is deleted with your account; a report someone else made about your account is kept for this period (clause 12.3)",
+                "Kept for this period even if either account is deleted, with the copy of the conversation saved in the report (clause 12.3)",
               ],
               [
                 "Waitlist entries",
@@ -1034,11 +1037,12 @@ export default function PrivacyPolicyPage() {
           <Clause n="12.3" title="What is kept after you delete your account">
             <P>
               Deleting your account deletes the data in clause 12.1 straight away. There is no grace
-              period and no copy from which we could restore it. One kind of record is kept: a safety
-              report that another person made about your account. It is that person&rsquo;s
-              complaint, it identifies your former account by an internal ID and not by name, and it
-              is kept for the period in clause 12.1 so that a complaint cannot be erased by the person
-              it is about. This is explained further in the Recording, Consent and Communications
+              period and no copy from which we could restore it. Safety reports are the exception. A
+              report you made, and a report someone else made about you, is kept for the period in
+              clause 12.1, together with a copy of the conversation between the two people as it stood
+              when the report was made — up to the 200 most recent messages, including voice notes —
+              and the display names both people had at the time. A report must not disappear, and its
+              evidence must not be erased, because one of the two people deleted their account. This is explained further in the Recording, Consent and Communications
               notice.
             </P>
           </Clause>
@@ -1047,7 +1051,7 @@ export default function PrivacyPolicyPage() {
             <P>
               Deleting an account and its data is carried out by software, immediately, when you use
               the Delete account button. The two time-based periods in clause 12.1 — waitlist entries
-              and closed safety reports — are enforced by a job that runs once a day and removes
+              and closed safety reports with their saved conversation copies — are enforced by a job that runs once a day and removes
               whatever has passed its period.
             </P>
           </Clause>
@@ -1205,7 +1209,7 @@ export default function PrivacyPolicyPage() {
             <P>
               To delete your account and its data, use the Delete account button on your Profile page.
               Deletion is immediate and cannot be undone. If you cannot sign in, write to <Email /> from
-              the email address on the account. Clause 12.3 describes the one record that is kept.
+              the email address on the account. Clause 12.3 describes what is kept.
             </P>
           </Clause>
         </Section>

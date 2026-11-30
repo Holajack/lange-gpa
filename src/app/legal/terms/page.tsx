@@ -661,7 +661,8 @@ export default function TermsPage() {
             between sessions. Voice notes are recorded by you in your browser, uploaded, and
             stored by the Service so that the recipient can play them back. Profile information,
             including any photograph, is stored. Reports you submit are stored and are available
-            to our moderators.
+            to our moderators, and when a report is filed a copy of the conversation between the
+            reporter and the person reported is saved with it.
           </P>
           <P>
             Audio you record in the learning activities, the notes you add to it, and the words

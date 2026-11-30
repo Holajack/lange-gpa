@@ -789,7 +789,8 @@ export default function RecordingConsentPage() {
                 "Safety reports",
                 <>
                   <Strong>Yes.</Strong> Reporter, reported user, category, your description of up to 500
-                  characters, status, and timestamps. Visible only to allowlisted moderators.
+                  characters, status, and timestamps, with a copy of the conversation between the two of
+                  you as it stood when the report was filed. Visible only to allowlisted moderators.
                 </>,
                 <>24 months after the report is closed</>,
               ],
@@ -896,8 +897,8 @@ export default function RecordingConsentPage() {
                 ordinary course; and
               </li>
               <li>
-                a safety report that someone else made about your account is kept, as set out in
-                Section 11.
+                safety reports, and the copy of the conversation saved with each, are kept as set
+                out in Section 11.
               </li>
             </List>
           </Clause>
@@ -908,9 +909,10 @@ export default function RecordingConsentPage() {
           <Callout>
             <p>
               Deleting your account deletes your data straight away: your conversations, your Voice
-              Notes, your connections, your blocks, and your call records. One kind of record is
-              kept — a safety report that someone else made about your account. A complaint must not
-              disappear because the person it is about deleted their account. Article 17(3) GDPR
+              Notes, your connections, your blocks, and your call records. Safety reports are the
+              exception. A report, and the copy of the conversation saved with it, is kept whoever
+              deletes their account: a person who harasses someone must not be able to erase the
+              evidence by leaving. Article 17(3) GDPR
               permits retention where it is necessary for the establishment, exercise, or defence of
               legal claims, and we rely on that.
             </p>
@@ -918,23 +920,28 @@ export default function RecordingConsentPage() {
 
           <Clause n="11.1" title="What is kept">
             <P>
-              A safety report that another person made about your account: the report, its category,
-              the reporter&rsquo;s description, and its outcome. It identifies your former account by
-              an internal ID and not by your name or email address.
+              Every safety report, whether you made it or it was made about you: the report, its
+              category, the reporter&rsquo;s description, its outcome, and the display names both
+              people had when it was filed.
             </P>
             <P>
-              Nothing else is kept. In particular, the messages and Voice Notes themselves are deleted
-              with the account, so after a deletion we can no longer retrieve them — for you, for the
-              other participant, or to assess a report.
+              With each report, a copy of the conversation between the reporter and the person
+              reported, taken at the moment the report is filed: up to the 200 most recent messages,
+              including Voice Notes. This copy is made every time a report is filed. It is visible
+              only to the operator of the Service.
+            </P>
+            <P>
+              Nothing else is kept. A conversation that nobody reported is deleted with the account
+              and cannot be retrieved afterwards — for you, for the other participant, or for us.
             </P>
           </Clause>
 
           <Clause n="11.2" title="Limits on that retention">
             <P>
-              A kept report is held for 24 months after it is closed, or for the duration of an
-              investigation, dispute, or legal obligation if longer, and is then deleted. It is
-              accessible only to the operator of the Service, is not used for any purpose other than
-              safety, legal compliance, and enforcement, and is never used for personalisation or
+              A kept report and its conversation copy are held for 24 months after the report is closed, or for the duration of an
+              investigation, dispute, or legal obligation if longer, and are then deleted. They are
+              accessible only to the operator of the Service, are not used for any purpose other than
+              safety, legal compliance, and enforcement, and are never used for personalisation or
               marketing.
             </P>
           </Clause>
@@ -950,9 +957,8 @@ export default function RecordingConsentPage() {
 
           <Clause n="11.4" title="Reporters are protected">
             <P>
-              The identity of a reporter is not disclosed to the person reported. A report you
-              made is deleted with your account, so if you want it assessed, make it and wait for the
-              outcome before you delete your account.
+              The identity of a reporter is not disclosed to the person reported. If you report someone and then delete your account, your report is not withdrawn and
+              continues to be assessed.
             </P>
           </Clause>
         </Section>

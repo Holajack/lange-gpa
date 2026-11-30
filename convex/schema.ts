@@ -83,6 +83,10 @@ export default defineSchema({
     status: v.union(v.literal("open"), v.literal("reviewing"), v.literal("closed")),
     createdAt: v.number(),
     updatedAt: v.number(),
+    // display names as they stood when the report was filed, so the report
+    // still reads sensibly after either account has been deleted
+    reporterName: v.optional(v.string()),
+    reportedName: v.optional(v.string()),
   })
     .index("by_reporter", ["reporterClerkId"])
     .index("by_reported", ["reportedClerkId"])
@@ -94,6 +98,28 @@ export default defineSchema({
    * One row per email — `waitlist:join` dedupes on the by_email index,
    * refreshing name/langInterest instead of inserting twice.
    */
+  /**
+   * Evidence kept with a safety report: a copy of the conversation between the
+   * reporter and the person reported, taken at the moment the report is filed.
+   * It outlives both accounts (deleting an account does not remove it) and is
+   * removed with its report by the retention sweep. Moderators only.
+   */
+  reportEvidence: defineTable({
+    reportId: v.id("safetyReports"),
+    messageId: v.id("messages"), // the original; may since have been deleted
+    fromClerkId: v.string(),
+    fromName: v.string(),
+    toClerkId: v.string(),
+    kind: v.string(),
+    text: v.string(),
+    storageId: v.optional(v.id("_storage")),
+    durationSec: v.optional(v.number()),
+    ts: v.number(), // when the message was sent
+    capturedAt: v.number(),
+  })
+    .index("by_report", ["reportId"])
+    .index("by_storage", ["storageId"]),
+
   waitlist: defineTable({
     email: v.string(),
     name: v.optional(v.string()),

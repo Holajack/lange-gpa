@@ -837,9 +837,9 @@ export default function ConductPage() {
                 <T>Retention after enforcement.</T> Blocking a Member hides that Member from you
                 but does not delete the messages already exchanged. Content and Reports may be
                 retained after a block, suspension, or termination for audit, safety, and legal
-                purposes. If you delete your account, your Content is deleted straight away; a
-                Report that another Member made about you is kept for the period stated in the
-                Privacy Policy.
+                purposes. If you delete your account, your Content is deleted straight away, except
+                that Reports, and the copy of the conversation saved with each Report when it is
+                filed, are kept for the period stated in the Privacy Policy.
               </p>
             </Clause>
 

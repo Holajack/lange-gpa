@@ -13,10 +13,11 @@ import { mutation } from "./_generated/server";
  * mutation's limits) and reports whether anything is left; the client calls
  * again until `done`. Only then is the sign-in itself deleted (Clerk).
  *
- * The one thing deliberately left in place: safety reports that OTHER people
- * filed about this account. Those are the reporter's record, they identify the
- * account by an internal id only, and they are covered by the retention
- * period stated in the Privacy Policy.
+ * Deliberately left in place: safety reports — the ones this account filed and
+ * the ones filed about it — with the copy of the conversation saved in each
+ * (`reportEvidence`). A report must not vanish because either person deleted
+ * their account. They are removed by the retention sweep (convex/retention.ts)
+ * after the period stated in the Privacy Policy.
  */
 const BATCH = 400;
 
@@ -39,9 +40,15 @@ export const deleteMyAccount = mutation({
       left -= rows.length;
     };
 
-    /** a stored voice note goes with its message */
+    /** a stored voice note goes with its message — unless a report holds it as evidence */
     const dropAudio = async (message: Doc<"messages">) => {
-      if (message.storageId) await ctx.storage.delete(message.storageId);
+      const storageId = message.storageId;
+      if (!storageId) return;
+      const held = await ctx.db
+        .query("reportEvidence")
+        .withIndex("by_storage", (q) => q.eq("storageId", storageId))
+        .first();
+      if (!held) await ctx.storage.delete(storageId);
     };
 
     /** a call's network candidates go before the call record */
@@ -76,9 +83,7 @@ export const deleteMyAccount = mutation({
       // blocks, either way round
       async () => drop(await ctx.db.query("blocks").withIndex("by_blocker", (q) => q.eq("blockerClerkId", me)).take(left)),
       async () => drop(await ctx.db.query("blocks").withIndex("by_blocked", (q) => q.eq("blockedClerkId", me)).take(left)),
-      // reports this account filed (reports ABOUT it stay — see the header)
-      async () =>
-        drop(await ctx.db.query("safetyReports").withIndex("by_reporter", (q) => q.eq("reporterClerkId", me)).take(left)),
+      // safety reports and their evidence stay — see the header
       // events hosted (with their guest lists) and events joined
       async () => {
         const hosted = await ctx.db.query("parties").withIndex("by_host", (q) => q.eq("hostClerkId", me)).take(left);

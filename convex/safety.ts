@@ -23,6 +23,9 @@ const OWNER_EMAILS = (process.env.NURILANG_ADMIN_EMAILS ?? "")
 
 type SafetyCtx = QueryCtx | MutationCtx;
 
+/** How much of a conversation is copied into a report as evidence (most recent first). */
+const EVIDENCE_MESSAGES = 200;
+
 /** All accounts hidden from `clerkId`, regardless of who created the block. */
 export async function blockedClerkIdsFor(ctx: SafetyCtx, clerkId: string): Promise<Set<string>> {
   const [outgoing, incoming] = await Promise.all([
@@ -192,7 +195,7 @@ export const reportPerson = mutation({
     const reportsToday = myReports.filter((report) => report.createdAt >= now - 86_400_000);
     if (reportsToday.length >= 10) throw new Error("Daily report limit reached");
 
-    await ctx.db.insert("safetyReports", {
+    const reportId = await ctx.db.insert("safetyReports", {
       reporterClerkId: me,
       reportedClerkId: target.clerkId,
       category,
@@ -201,7 +204,33 @@ export const reportPerson = mutation({
       status: "open",
       createdAt: now,
       updatedAt: now,
+      reporterName: await displayName(ctx, me),
+      reportedName: target.name,
     });
+
+    // Evidence: copy the conversation between the two as it stands right now,
+    // so the report can still be assessed if either account is later deleted.
+    const convoKey = [me, target.clerkId].sort().join("|");
+    const recent = await ctx.db
+      .query("messages")
+      .withIndex("by_convo", (q) => q.eq("convoKey", convoKey))
+      .order("desc")
+      .take(EVIDENCE_MESSAGES);
+    for (const message of recent) {
+      await ctx.db.insert("reportEvidence", {
+        reportId,
+        messageId: message._id,
+        fromClerkId: message.fromClerkId,
+        fromName: message.fromName,
+        toClerkId: message.toClerkId,
+        kind: message.kind,
+        text: message.text,
+        storageId: message.storageId,
+        durationSec: message.durationSec,
+        ts: message.ts,
+        capturedAt: now,
+      });
+    }
     return { accepted: true, duplicate: false };
   },
 });
@@ -217,14 +246,51 @@ export const listReportsForReview = query({
     return await Promise.all(
       rows.map(async (report) => ({
         id: report._id,
-        reporterName: await displayName(ctx, report.reporterClerkId),
-        reportedName: await displayName(ctx, report.reportedClerkId),
+        // the names saved with the report survive account deletion
+        reporterName: report.reporterName ?? (await displayName(ctx, report.reporterClerkId)),
+        reportedName: report.reportedName ?? (await displayName(ctx, report.reportedClerkId)),
+        evidenceCount: (
+          await ctx.db
+            .query("reportEvidence")
+            .withIndex("by_report", (q) => q.eq("reportId", report._id))
+            .collect()
+        ).length,
         category: report.category,
         details: report.details,
         surface: report.surface,
         status: report.status,
         createdAt: report.createdAt,
         updatedAt: report.updatedAt,
+      }))
+    );
+  },
+});
+
+/**
+ * The conversation saved with a report, oldest first; owner allowlist only.
+ * `mine` marks the reporter's own messages; voice notes come back as short-lived
+ * signed URLs. No Clerk ids are included.
+ */
+export const reportEvidenceFor = query({
+  args: { reportId: v.id("safetyReports") },
+  handler: async (ctx, { reportId }) => {
+    await requireModerator(ctx);
+    const report = await ctx.db.get(reportId);
+    if (!report) throw new Error("Report not found");
+    const rows = await ctx.db
+      .query("reportEvidence")
+      .withIndex("by_report", (q) => q.eq("reportId", reportId))
+      .collect();
+    rows.sort((a, b) => a.ts - b.ts);
+    return await Promise.all(
+      rows.map(async (row) => ({
+        fromName: row.fromName,
+        fromReporter: row.fromClerkId === report.reporterClerkId,
+        kind: row.kind,
+        text: row.text,
+        durationSec: row.durationSec,
+        audioUrl: row.storageId ? await ctx.storage.getUrl(row.storageId) : null,
+        ts: row.ts,
       }))
     );
   },

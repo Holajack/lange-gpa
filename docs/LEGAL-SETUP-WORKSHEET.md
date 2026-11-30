@@ -50,8 +50,11 @@ governing law, courts, liability cap) — change them there, once.
 
 - A lawyer's read of Terms §14 (liability) and §17 (governing law). These are
   common defaults, not legal advice.
-- The one record kept after an account is deleted: a safety report that
-  someone else filed about it. Everything else goes.
+- Kept after an account is deleted: safety reports (made by it or about it)
+  and, with each, a copy of the conversation taken when the report was filed
+  (owner's decision 2026-11-29: "keep evidence every time"). Everything else
+  goes. There is no screen for reading reports yet; they are read in the
+  Convex dashboard.
 - The two time-based periods (waitlist, closed reports) are enforced by a daily
   job (`convex/retention.ts`, scheduled in `convex/crons.ts`).
 - The 18+ rule for recording another person is stated in the Terms but the
